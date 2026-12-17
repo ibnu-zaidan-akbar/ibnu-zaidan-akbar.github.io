@@ -4,6 +4,9 @@ import InteractiveBadge from "@/src/components/InteractiveBadge"
 import GlowCursor from "@/src/components/cursor/CursorWrapper"
 import PanoramaSlider from '../components/PanoramaSlider';
 import Timeline from '../components/Timeline'
+import { ArrowRight, ArrowDown, ArrowUpRight, Move, } from "lucide-react";
+
+export const revalidate = 60;
 
 export default async function Home() {
   const [projectsRes, experiencesRes] = await Promise.all([
@@ -17,6 +20,7 @@ export default async function Home() {
     console.error('Error fetching experiences:', experiencesRes.error);
   }
 
+  const resumeUrl = "";
   const projects = (projectsRes.data as Projects[]) || [];
   const experiences = (experiencesRes.data as Experiences[]) || [];
 
@@ -39,24 +43,39 @@ export default async function Home() {
   return (
     <main className="bg-dark">
       <GlowCursor>
-        <section className="relative grid grid-cols-1 lg:grid-cols-[30%_70%]">
-          <div className="z-10 relative w-full flex flex-col top-20 px-6 md:px-10 xl:px-20 font-firasans leading-none text-white touch-none select-none">
-            <span className="text-[16px] md:text-[24px] lg:text-[32px] xl:text-[36px] font-semibold">Welcome to my</span>
-            <span className="text-[32px] md:text-[60px] lg:text-[72px] xl:text-[96px] font-bold uppercase">Portfolio</span>
-          </div>
+        <section id="home" aria-labelledby="hero-title" className="relative isolate overflow-hidden text-white">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_78%,#5f8bff20,transparent_48%)] lg:bg-[radial-gradient(ellipse_at_76%_48%,#5f8bff22,transparent_45%)]"/>
+          <div className="mx-auto grid min-h-svh max-w-[1600px] grid-rows-[auto_1fr] px-6 sm:px-10 lg:grid-cols-[55%_45%] lg:grid-rows-1 lg:px-[6vw]">
+            <div className="relative z-10 self-center pt-24 sm:pt-28 lg:py-32">
+              <p className="flex items-center gap-3 font-mono text-[11px] sm:text-xs tracking-[0.14em] uppercase text-[#99b6ff]">
+                Full-stack
+                <ArrowRight size={15} aria-hidden />
+                AI Engineering
+              </p>
 
-          <div className="w-full">
-            <div className="absolute inset-x-0 z-0 top-0 lg:bottom-0 h-screen lg:h-auto touch-none">
-              <InteractiveBadge />
+              <h1 id="hero-title" className="mt-6 text-[clamp(1.75rem,9.8vw,4.75rem)] lg:text-[clamp(3rem,5.05vw,5.1rem)] leading-[1.04] font-semibold tracking-[-0.065em]">
+                Building intelligent{" "}
+                <span className="block text-[#99b6ff]">software.</span>
+              </h1>
+
+              <p className="mt-7 text-xl sm:text-2xl font-medium tracking-tight">Ibnu Zaidan Akbar</p>
+              <p className="mt-2 max-w-[34ch] text-base sm:text-lg leading-relaxed text-zinc-400">Turning ideas into intelligent, real-world systems.</p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium">
+                <a href={experiences.length ? "#journey" : "/projects"} className="inline-flex min-h-12 items-center gap-3 rounded-full bg-white px-5 text-zinc-950 transition-colors hover:bg-[#c8d7ff]">
+                  {experiences.length ? "Explore my journey" : "Explore my projects"}
+                  <ArrowDown size={16} aria-hidden />
+                </a>
+
+                <a href={resumeUrl || "https://www.linkedin.com/in/ibnuzaidan"} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 transition-colors hover:text-[#99b6ff]">
+                  {resumeUrl ? "View résumé" : "View LinkedIn"}
+                  <ArrowUpRight size={16} aria-hidden />
+                </a>
+              </div>
             </div>
-            <div className="relative z-10 pointer-events-none flex flex-col w-full">
-              <div className="h-[85vh] lg:h-screen"></div>
-              <div className="pointer-events-auto h-[12vh] md:h-[15vh] w-full lg:hidden flex flex-col items-center justify-center bg-transparent -mt-12 md:-mt-22">
-                <div className="flex flex-col items-center justify-center animate-bounce -space-y-14 md:-space-y-19 text-white">
-                  <span className="text-[48px] md:text-[64px] font-light rotate-90">›</span>
-                  <span className="text-[48px] md:text-[64px] font-light rotate-90 opacity-75">›</span>
-                  <span className="text-[48px] md:text-[64px] font-light rotate-90 opacity-50">›</span>
-                </div>
+
+            <div className="relative min-h-[22rem] sm:min-h-[28rem] lg:min-h-[48rem]">
+              <div className="absolute inset-x-0 top-0 bottom-12 mx-auto max-w-[26rem] overflow-hidden lg:-inset-x-[10%] lg:bottom-20 lg:max-w-none">
+                <InteractiveBadge />
               </div>
             </div>
           </div>
@@ -88,7 +107,9 @@ export default async function Home() {
         </section>
       </GlowCursor>
 
-      <Timeline itemTimeline={experiences}/>
+      <div id="journey">
+        <Timeline itemTimeline={experiences}/>
+      </div>
       
       <PanoramaSlider showcase={projects}/>
 

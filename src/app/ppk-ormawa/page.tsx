@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { supabase, Projects } from '@/src/lib/supabase';
 import DomeGallery from '@/src/components/Gallery';
 
+export const revalidate = 60;
+
 function formatDate(dateString: string | null) {
   if (!dateString) return 'Present';
   const date = new Date(dateString);

@@ -2,6 +2,8 @@ import { supabase, Projects } from "@/src/lib/supabase";
 import ProjectPage from "./project";
 import GlowCursor from '@/src/components/cursor/GlowCursor';
 
+export const revalidate = 60;
+
 export default async function MainProject() {
   const { data, error } = await supabase.from('projects').select('*').order('showcase', { ascending: false }).order('order', { ascending: false });
   if (error) {
