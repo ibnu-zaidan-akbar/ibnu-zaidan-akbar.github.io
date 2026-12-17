@@ -46,7 +46,7 @@ export default async function Home() {
         <section id="home" aria-labelledby="hero-title" className="relative isolate overflow-hidden text-white">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_78%,#5f8bff20,transparent_48%)] lg:bg-[radial-gradient(ellipse_at_76%_48%,#5f8bff22,transparent_45%)]"/>
           <div className="mx-auto grid min-h-svh max-w-[1600px] grid-rows-[auto_1fr] px-6 sm:px-10 lg:grid-cols-[55%_45%] lg:grid-rows-1 lg:px-[6vw]">
-            <div className="relative z-10 self-center pt-24 sm:pt-28 lg:py-32">
+            <div className="relative order-2 lg:order-1 z-10 self-center pb-10 sm:pb-20 lg:py-32">
               <p className="flex items-center gap-3 font-mono text-[11px] sm:text-xs tracking-[0.14em] uppercase text-[#99b6ff]">
                 Full-stack
                 <ArrowRight size={15} aria-hidden />
@@ -73,8 +73,8 @@ export default async function Home() {
               </div>
             </div>
 
-            <div className="relative min-h-[22rem] sm:min-h-[28rem] lg:min-h-[48rem]">
-              <div className="absolute inset-x-0 top-0 bottom-12 mx-auto max-w-[26rem] overflow-hidden lg:-inset-x-[10%] lg:bottom-20 lg:max-w-none">
+            <div className="relative order-1 lg:order-2 min-h-[28rem] lg:min-h-[48rem]">
+              <div className="absolute inset-x-0 top-0 bottom-0 mx-auto max-w-[26rem] overflow-hidden lg:-inset-x-[10%] lg:bottom-20 lg:max-w-none">
                 <InteractiveBadge />
               </div>
             </div>
