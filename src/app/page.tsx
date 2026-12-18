@@ -34,6 +34,12 @@ export default async function Home() {
     { id: 7,src: "/logo/laravel.svg", xlWidth: 103, xlHeight:  83, size: "xl:w-[103px] xl:h-[83px] w-[80px] h-[56px]"}
   ];
 
+  const expertise = [
+    { category: "AI & ML", items: ["ML pipelines", "AI applications",],},
+    { category: "Web Engineering", items: ["Next.js", "React", "Tailwind CSS", "Laravel",],},
+    { category: "Programming", items: ["C++", "C", "Java",],},
+  ];
+
   const icon = [
     { id: 1, src: "/icons/wa.svg", width: 60, height: 60, size: "w-[40px] h-[40px] lg:h-[50px] lg:w-[50px] xl:h-[60px] xl:w-[60px]", objective: "https://wa.me/6282325299550"},
     { id: 2, src: "/icons/ig.svg", width: 60, height: 60, size: "w-[40px] h-[40px] lg:h-[50px] lg:w-[50px] xl:h-[60px] xl:w-[60px]", objective: "https://www.instagram.com/ibnu_zaidanj"},
@@ -80,29 +86,53 @@ export default async function Home() {
             </div>
           </div>
         </section>
-        
-        <section className="py-4 md:py-12 md:h-screen grid grid-cols-1 lg:grid-cols-[60%_40%] text-white">
-          <div className="md:py-12 lg:py-0 px-12 w-full flex flex-col gap-4 bg-transparent">
-            <p className="indent-10 text-[14px] md:text-[18px] lg:text-[16px] xl:text-[20px] text-justify lg:text-start leading-tight">
-              I used to build scalable platforms. Now, I'm teaching them how to think. Hello, I am <b>Ibnu Zaidan Akbar</b>. As an Informatics Engineering student from Universitas Padjadjaran evolving from a Full-Stack Developer into an <b>AI Engineer</b>, I operate at the exact intersection of robust software architecture and data-driven intelligence. 
-              I am driven by the challenge of turning complex ideas into digital products that are not only intuitive and efficient but also predictive. Having mastered the art of building scalable applications, my focus is now on designing ML pipelines and intelligent algorithms that solve real-world problems. 
-              For me, it's no longer just about writing code that works, but it's about deploying intelligent solutions that learn, adapt, and deliver a purposeful impact for users.
-            </p>
-            <div className="flex flex-col gap-2">
-              <span className="text-[24px] md:text-[30px] lg:text-[28px] xl:text-[42px] font-semibold">Skills</span>
-              <div className="flex flex-wrap gap-y-4 gap-x-8 w-full justify-center lg:justify-start">
-                {skill.map((item) => (
-                  <Image
-                    key={item.id} src={item.src}
-                    width={item.xlWidth} height={item.xlHeight}
-                    alt="logo" className={"hover:grayscale-0 transition-all " + item.size}
-                  />
-                ))}
+
+        <section id="about" aria-labelledby="about-title" className="mx-auto max-w-[1600px] scroll-mt-24 px-6 sm:px-10 lg:px-[3.25vw] text-zinc-100">
+          <div className="grid gap-10 border-y border-white/30 py-6 lg:grid-cols-[57%_43%] lg:gap-0 lg:rounded-2xl lg:border lg:border-slate-500/60 lg:bg-[#060b12]/60 lg:px-[2.3vw] lg:py-7">
+            <div className="grid grid-cols-[39%_1fr] content-center items-start gap-x-4 gap-y-3 sm:grid-cols-[32%_1fr] sm:gap-x-6 lg:grid-cols-[39%_1fr] lg:pr-[2.3vw]">
+              <h2 id="about-title" className="col-span-2 flex items-center gap-4 text-sm font-medium tracking-wider uppercase lg:col-span-1 lg:col-start-2 lg:row-start-1">
+                About me
+                <span className="h-px flex-1 bg-white/45" aria-hidden/>
+              </h2>
+
+              <div className="relative aspect-square overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_35%,#49647d,#172638)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-center">
+                <Image src="/foto2.png" alt="Ibnu Zaidan Akbar" fill sizes="(min-width: 1600px) 285px, (min-width: 1024px) 18vw, (min-width: 640px) 32vw, 39vw" className="origin-top scale-[1.4] object-cover object-top"/>
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-[clamp(1.25rem,6vw,2.5rem)] lg:text-[clamp(1.75rem,2.75vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.04em]">
+                  Hi, I'm Ibnu<br />Zaidan{" "}
+                  <span className="text-[#38adff]">Akbar.</span>
+                </p>
+                <p className="mt-3 max-w-[44ch] text-sm sm:text-base lg:text-[clamp(0.875rem,1.2vw,1.125rem)] leading-relaxed text-slate-300">
+                  I started by building web applications. Now, I'm exploring how to make them smarter. As an Informatics Engineering student at Universitas Padjadjaran, I combine{" "}
+                  <span className="font-medium text-white">full-stack development, AI, and IoT</span>{" "}
+                  to build practical solutions for people and communities.
+                </p>
               </div>
             </div>
-          </div>
-          <div className="hidden lg:block relative md:p-12 lg:p-0 w-full flex items-center bg-transparent w-fit h-full">
-            <Image src="/foto2.png" alt="foto" fill priority className=" object-contain"/>
+
+            <div className="flex flex-col gap-5 lg:border-l lg:border-white/40 lg:pl-[2.3vw]">
+              <h2 className="flex items-center gap-4 text-sm font-medium tracking-wider uppercase">
+                Technical expertise
+                <span className="h-px flex-1 bg-white/45" aria-hidden/>
+              </h2>
+
+              <dl className="flex flex-1 flex-col justify-evenly gap-5">
+                {expertise.map(({ category, items }) => (
+                  <div key={category} className="grid items-center gap-2 min-[375px]:grid-cols-[30%_1fr]">
+                    <dt className="text-sm sm:text-base lg:text-[clamp(0.875rem,1.2vw,1.125rem)] font-medium">{category}</dt>
+                    <dd className="flex flex-wrap gap-2">
+                      {items.map((item) => (
+                        <span key={item} className="rounded-lg border border-slate-500/50 bg-linear-to-b from-slate-700/25 to-slate-900/30 px-2.5 py-1.5 xl:px-3 text-xs sm:text-sm lg:text-xs xl:text-sm whitespace-nowrap transition-all duration-300 ease-out hover:border-[#38adff]/70 hover:bg-[#38adff]/10 hover:text-[#7ccaff] hover:shadow-[0_0_16px_rgba(56,173,255,0.12)]">
+                          {item}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
         </section>
       </GlowCursor>
