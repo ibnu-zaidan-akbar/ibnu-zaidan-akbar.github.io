@@ -1,87 +1,254 @@
-'use client';
+"use client";
 
-import React, { useRef, useState } from 'react';
-import { motion, useScroll, useMotionValueEvent, AnimatePresence } from 'framer-motion';
-import { Experiences } from '../lib/supabase';
+import { useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, } from "framer-motion";
+import type { Experiences } from "../lib/supabase";
+type Props = { itemTimeline: Experiences[]; };
 
-type Timeline = {
-  itemTimeline: Experiences[];
-}
+export default function PinnedTimeline({
+  itemTimeline,
+}: Props) {
+  const track = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
 
-export default function PinnedTimeline({itemTimeline}: Timeline) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"]
+  const distance = useMotionValue(0);
+  const reduce = useReducedMotion();
+  const smoothDistance = useSpring(distance, {
+    stiffness: 180,
+    damping: 30,
+    mass: 0.8,
+    restDelta: 0.1,
   });
 
-  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    if (!itemTimeline?.length) return;
-    const totalItems = itemTimeline.length;
-    let index = Math.floor(latest * totalItems);
-    if (index >= totalItems) index = totalItems - 1;
-    if (index !== activeIndex) {
-      setActiveIndex(index);
+  const [{ index, direction }, setStep] = useState({
+    index: 0,
+    direction: 1,
+  });
+
+  const count = itemTimeline.length;
+  const [pinned, setPinned] = useState(false);
+
+  useLayoutEffect(() => {
+    const root = track.current;
+    const box = panel.current;
+    const rows = list.current;
+
+    if (!root || !box || !rows || !count) return;
+
+    const grid = box.firstElementChild as HTMLElement;
+    const left = grid.firstElementChild as HTMLElement;
+    const items = Array.from(rows.children) as HTMLElement[];
+
+    const heads = items.map((el) => el.querySelector<HTMLElement>("[data-head]")!);
+    const texts = items.map((el) => el.querySelector<HTMLElement>("[data-detail]"));
+    const clamp = (n: number) => Math.max(0, Math.min(1, n));
+    const padding = (el: HTMLElement) => {
+      const css = getComputedStyle(el);
+      return (parseFloat(css.paddingTop) + parseFloat(css.paddingBottom));
+    };
+
+    let frame = 0;
+    let step = 0;
+    let travel = 0;
+    let pinTop = 0;
+    let lead = 0;
+    let stops: number[] = [];
+
+    function update() {
+      frame = 0;
+      if (!root || !rows) return;
+
+      const last = count - 1;
+      let offsets: number[] = [];
+      let raw = 0;
+      let y = 0;
+
+      if (travel) {
+        const top = root.getBoundingClientRect().top;
+        raw = last * clamp((pinTop + lead - top) / (travel + lead));
+        const i = Math.min(Math.floor(raw), last - 1);
+        y = stops[i] + (stops[i + 1] - stops[i]) * (raw - i);
+      } else {
+        const top = rows.getBoundingClientRect().top;
+        offsets = items.map((item) => item.getBoundingClientRect().top - top);
+        y = Math.max(0, Math.min(offsets[last], window.innerHeight / 2 - top - 12));
+        while (raw < last && y >= offsets[raw + 1]) {
+          raw++;
+        }
+
+        if (raw < last) {
+          raw += (y - offsets[raw]) / Math.max(1, offsets[raw + 1] - offsets[raw]);
+        }
+      }
+
+      const prev = step;
+      while (step < last && raw >= step + 0.58) {
+        step++;
+      }
+
+      while (step > 0 && raw <= step - 0.58) {
+        step--;
+      }
+
+      if (prev !== step) {
+        setStep({
+          index: step,
+          direction: step > prev ? 1 : -1,
+        });
+      }
+
+      distance.set(reduce ? (offsets[step] ?? y) : y);
     }
-  });
 
-  if (!itemTimeline || itemTimeline.length === 0) {
-    return null;
-  }
+    const measure = () => {
+      let base = 0;
+      stops = items.map((item, i) => {
+        const start = base;
+        base += heads[i].getBoundingClientRect().height + padding(item);
+        return start;
+      });
+      
+      const slot = Math.max(0, ...texts.map((p) => p?.getBoundingClientRect().height ?? 0));
+      const listHeight = Math.ceil(base + slot);
+      const h = Math.ceil(padding(box) + padding(grid) + Math.max(left.getBoundingClientRect().height, listHeight));
+      const vh = window.innerHeight;
+      const pin = !reduce && count > 1 && window.matchMedia("(min-width: 48rem)").matches && h + 32 <= vh;
 
-  const activeItem = itemTimeline[activeIndex] ?? itemTimeline[0];
+      pinTop = pin ? Math.floor((vh - h) / 2) : 0;
+      travel = pin ? Math.round(vh * 0.45 * (count - 1)) : 0;
+      lead = pin ? vh * 0.12 : 0;
+      rows.style.height = pin ? `${listHeight}px` : "";
+      box.style.top = pin ? `${pinTop}px` : "auto";
+      root.style.height = pin ? `${h + travel}px` : "";
+      root.style.scrollMarginTop = `${pinTop + lead}px`;
+      
+      setPinned(pin);
+      cancelAnimationFrame(frame);
+      update();
+    };
+
+    const scroll = () => {
+      if (!frame) {
+        frame = requestAnimationFrame(update);
+      }
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(left);
+    heads.forEach((el) => {
+      observer.observe(el);
+    });
+
+    texts.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", scroll, {
+      passive: true,
+    });
+
+    setStep({
+      index: 0,
+      direction: 1,
+    });
+
+    measure();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", scroll);
+
+      rows.style.height = "";
+      box.style.top = "";
+      root.style.height = "";
+      root.style.scrollMarginTop = "";
+    };
+  }, [count, distance, reduce, itemTimeline]);
+
+  if (!count) return null;
+  const active = Math.min(index, count - 1);
+  const year = itemTimeline[active].year;
+  const number = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <section ref={containerRef} className="relative h-[500vh] bg-transparent text-white">
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center">
-        <div className="max-w-7xl w-full mx-auto px-10 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-8 items-center">
-          <div className="flex flex-col justify-center relative">
-            <div className="flex items-center gap-2 mb-2 text-gray-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-              <span className="uppercase text-xs tracking-widest font-semibold">My story</span>
-            </div>
-            
-            <h2 className="text-3xl md:text-5xl font-bold mb-4">Let's go back in time.</h2>
-            <div className="h-[100px] md:h-[150px] relative overflow-hidden mt-2">
-              <AnimatePresence mode="popLayout">
-                <motion.div key={activeItem.year} initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -80, opacity: 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}
-                  className="text-[80px] md:text-[120px] font-bold leading-none text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-500 absolute top-0 left-0"
-                >
-                  {activeItem.year}
-                </motion.div>
-              </AnimatePresence>
+    <section id="journey" ref={track} aria-labelledby="journey-title" className="mx-auto max-w-[1600px] px-6 sm:px-10 lg:px-[3.25vw] text-zinc-100">
+      <div ref={panel} className="sticky py-4" style={{ overflowAnchor: "none" }}>
+        <div className="grid items-center gap-9 py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 lg:px-[5vw] lg:py-12">
+          <div>
+            <h2 id="journey-title" className="text-sm font-semibold tracking-[0.12em] text-[#38adff] uppercase">My Journey</h2>
+            <p className="mt-4 text-[clamp(2rem,4vw,4rem)] leading-[1.04] font-bold tracking-tight">Let&apos;s go back<br />in time.</p>
+            <div aria-hidden="true" className="mt-3 flex w-fit text-[clamp(4rem,25vw,7rem)] md:text-[clamp(5rem,10.5vw,10rem)] font-extrabold leading-none tabular-nums">
+              {String(year).split("").map((digit, place) => (
+                <span key={place} className="relative block h-[1em] w-[1ch] overflow-hidden">
+                  <AnimatePresence initial={false} custom={direction}>
+                    <motion.span key={digit} custom={direction} initial={reduce ? false : "enter"} exit="exit" className="absolute inset-0 bg-linear-to-b from-[#079cff] to-[#95d9ff] bg-clip-text text-transparent"
+                      variants={{
+                        enter: (d: number) => ({ y: `${d * 80}%`, opacity: 0, }),
+                        exit: (d: number) => ({ y: `${-d * 80}%`, opacity: 0,}),
+                      }}
+                      animate={{ y: "0%", opacity: 1, }}
+                      transition={{
+                        duration: reduce ? 0 : 0.65,
+                        ease: [0.45, 0, 0.2, 1],
+                      }}
+                    >
+                      {digit}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+              ))}
             </div>
 
-            <div className="flex items-center gap-4 text-sm font-mono text-gray-400">
-              <span>{String(activeIndex + 1).padStart(2, '0')}</span>
-              <div className="h-[2px] w-24 bg-gray-800 relative rounded-full overflow-hidden">
-                <motion.div  className="absolute top-0 left-0 h-full bg-blue-500" initial={{ width: 0 }} animate={{ width: `${((activeIndex + 1) / itemTimeline.length) * 100}%` }} transition={{ duration: 0.3 }}/>
+            <div aria-hidden="true" className="mt-4 flex max-w-xs items-center gap-5 font-mono text-sm">
+              <span className="text-slate-400">
+                <span className="text-[#38adff]">{number(active + 1)}</span>
+                {" / "}
+                {number(count)}
+              </span>
+
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700">
+                <div className="h-full rounded-full bg-[#38adff] motion-safe:transition-[width]"
+                  style={{
+                    width:
+                      ((active + 1) / count) * 100 + "%",
+                  }}
+                />
               </div>
-              <span>{String(itemTimeline.length).padStart(2, '0')}</span>
             </div>
           </div>
 
-          <div className="relative h-[300px] md:h-[400px] w-full flex items-center">
-            {itemTimeline.map((item, index) => (
-              <div key={item.id}
-                className={`absolute top-1/2 -translate-y-1/2 left-0 w-full transition-all duration-700 ease-in-out border-l-2 pl-8 ${
-                  activeIndex === index 
-                    ? 'opacity-100 translate-y-[-50%] pointer-events-auto border-blue-500' 
-                    : 'opacity-0 translate-y-[20%] pointer-events-none border-gray-800'
-                }`}
-              >
-                <div className={`absolute -left-[9px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full transition-all duration-700 ${
-                  activeIndex === index ? 'bg-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.6)] scale-100' : 'bg-gray-800 scale-0'
-                }`} />
+          <div className="relative">
+            <ol ref={list} className="relative">
+              {itemTimeline.map((item, i) => (
+                <li key={item.id} aria-current={ i === active ? "step" : undefined } className="relative pb-6 pl-10 last:pb-0 lg:pb-8 lg:pl-14">
+                  {i < count - 1 && (
+                    <span aria-hidden="true" className="absolute top-[12px] left-2 h-full w-px bg-slate-600"/>
+                  )}
 
-                <p className="text-gray-400 text-sm font-mono tracking-widest mb-1">{item.start_date} - {item.end_date || 'PRESENT'}</p>
-                <p className="text-white text-sm font-mono tracking-widest mb-4">{item.type}</p>
-                <h3 className="text-2xl md:text-3xl font-bold text-white mb-2">{item.role}</h3>
-                <p className="text-blue-400 text-lg font-medium mb-4">{item.company}</p>
-                <p className="text-gray-400 text-base md:text-lg leading-relaxed line-clamp-5">{item.description}</p>
-              </div>
-            ))}
+                  <span aria-hidden="true" className="absolute top-[12px] left-2 size-3 -translate-1/2 rounded-full bg-slate-400"/>
+                  <div data-head>
+                    <h3 className={`text-base lg:text-xl font-semibold leading-6 tracking-tight transition-colors duration-500 ${ i === active ? "text-[#38adff]" : "text-white" }`}>{item.role}</h3>
+                    <p className="mt-1 text-sm lg:text-base font-medium text-slate-300">{item.company}</p>
+                    <p className="mt-1 text-xs lg:text-sm font-normal tracking-wide text-slate-400">{item.start_date} — {item.end_date || "Present"}</p>
+                  </div>
+
+                  {item.description && (
+                    <div style={{ display: "grid", gridTemplateRows: !pinned || i === active ? "1fr" : "0fr", opacity: !pinned || i === active ? 1 : 0, transition: pinned && !reduce ? `grid-template-rows 420ms cubic-bezier(.4,0,.2,1), opacity 260ms ease` : "none", }}>
+                      <div style={{ minHeight: 0, overflow: "hidden", }}>
+                        <p data-detail style={{ paddingTop: "0.75rem", overflowWrap: "anywhere",}} className="w-full max-w-[72ch] text-sm lg:text-[15px] leading-relaxed text-slate-400 text-pretty">{item.description}</p>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+
+            <motion.div aria-hidden="true" style={{ height: reduce ? distance : smoothDistance, }} className="pointer-events-none absolute top-[12px] left-2 w-0.5 -translate-x-1/2 bg-[#38adff]">
+              <span className="absolute top-full left-1/2 size-4 -translate-1/2 rounded-full border-2 border-[#18aaff] bg-white shadow-[0_0_16px_#009dff]"/>
+            </motion.div>
           </div>
         </div>
       </div>

@@ -135,11 +135,9 @@ export default async function Home() {
             </div>
           </div>
         </section>
-      </GlowCursor>
 
-      <div id="journey">
         <Timeline itemTimeline={experiences}/>
-      </div>
+      </GlowCursor>
       
       <PanoramaSlider showcase={projects}/>
 
