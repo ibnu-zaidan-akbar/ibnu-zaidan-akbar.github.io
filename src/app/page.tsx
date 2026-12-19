@@ -2,7 +2,7 @@ import Image from "next/image";
 import { supabase, Projects, Experiences } from "@/src/lib/supabase";
 import InteractiveBadge from "@/src/components/InteractiveBadge"
 import GlowCursor from "@/src/components/cursor/CursorWrapper"
-import PanoramaSlider from '../components/PanoramaSlider';
+import Highlights from '../components/Highlights';
 import Timeline from '../components/Timeline'
 import { ArrowRight, ArrowDown, ArrowUpRight, Move, } from "lucide-react";
 
@@ -139,7 +139,7 @@ export default async function Home() {
         <Timeline itemTimeline={experiences}/>
       </GlowCursor>
       
-      <PanoramaSlider showcase={projects}/>
+      <Highlights showcase={projects}/>
 
       <section className="flex flex-col pb-8 pt-6 lg:pb-12 gap-2 lg:gap-4">
         <span className="text-[24px] md:text-[24px] lg:text-[28px] xl:text-[36px] font-semibold text-white text-center">Contacts</span>
