@@ -31,8 +31,15 @@ const firaSans = Fira_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Portofolio Ibnu Zaidan Akbar",
-  description: "Portofolio Ibnu Zaidan Akbar as Informatics Engineering",
+  title: "Ibnu Zaidan Akbar — Full-Stack Developer & AI Engineer",
+  description: "Personal portfolio of Ibnu Zaidan Akbar, an Informatics Engineering student at Universitas Padjadjaran building web applications, AI solutions, and IoT systems.",
+  authors: [ { name: "Ibnu Zaidan Akbar" }, ],
+  openGraph: {
+    title: "Ibnu Zaidan Akbar — Portfolio",
+    description: "Explore my experience and projects in full-stack development, artificial intelligence, and IoT.",
+    type: "website",
+    locale: "en_US",
+  },
 };
 
 export default function RootLayout({
@@ -41,10 +48,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("font-sans", inter.variable)}>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${blackOps.variable} ${firaSans.variable} antialiased`}
-      >
+    <html lang="en" data-scroll-behavior="smooth" className={cn("font-sans", inter.variable)}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${blackOps.variable} ${firaSans.variable} antialiased`}>
         <AOSInit />
         {children}
       </body>
