@@ -31,11 +31,11 @@ const firaSans = Fira_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Ibnu Zaidan Akbar — Full-Stack Developer & AI Engineer",
+  title: "Ibnu Zaidan Akbar - Full-Stack Developer & AI Engineer",
   description: "Personal portfolio of Ibnu Zaidan Akbar, an Informatics Engineering student at Universitas Padjadjaran building web applications, AI solutions, and IoT systems.",
   authors: [ { name: "Ibnu Zaidan Akbar" }, ],
   openGraph: {
-    title: "Ibnu Zaidan Akbar — Portfolio",
+    title: "Ibnu Zaidan Akbar - Portfolio",
     description: "Explore my experience and projects in full-stack development, artificial intelligence, and IoT.",
     type: "website",
     locale: "en_US",

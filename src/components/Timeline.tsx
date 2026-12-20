@@ -14,27 +14,19 @@ export default function PinnedTimeline({
 
   const distance = useMotionValue(0);
   const reduce = useReducedMotion();
-  const smoothDistance = useSpring(distance, {
-    stiffness: 180,
-    damping: 30,
-    mass: 0.8,
-    restDelta: 0.1,
-  });
+  const smoothDistance = useSpring(distance, { stiffness: 180, damping: 30, mass: 0.8, restDelta: 0.1, });
 
-  const [{ index, direction }, setStep] = useState({
-    index: 0,
-    direction: 1,
-  });
-
+  const [{ index, direction }, setStep] = useState({ index: 0, direction: 1,});
   const count = itemTimeline.length;
   const [pinned, setPinned] = useState(false);
+  const [compact, setCompact] = useState(false);
 
   useLayoutEffect(() => {
     const root = track.current;
     const box = panel.current;
     const rows = list.current;
-
     if (!root || !box || !rows || !count) return;
+    const desktop = window.matchMedia("(min-width: 48rem)");
 
     const grid = box.firstElementChild as HTMLElement;
     const left = grid.firstElementChild as HTMLElement;
@@ -71,8 +63,9 @@ export default function PinnedTimeline({
         y = stops[i] + (stops[i + 1] - stops[i]) * (raw - i);
       } else {
         const top = rows.getBoundingClientRect().top;
-        offsets = items.map((item) => item.getBoundingClientRect().top - top);
-        y = Math.max(0, Math.min(offsets[last], window.innerHeight / 2 - top - 12));
+        offsets = items.map((item) => item.offsetTop);
+        const focusY = window.innerHeight * (desktop.matches ? 0.5 : 0.38);
+        y = Math.max(0, Math.min(offsets[last], focusY - top - 12));
         while (raw < last && y >= offsets[raw + 1]) {
           raw++;
         }
@@ -98,7 +91,8 @@ export default function PinnedTimeline({
         });
       }
 
-      distance.set(reduce ? (offsets[step] ?? y) : y);
+      const snapToStep = !desktop.matches || reduce;
+      distance.set(snapToStep ? (offsets[step] ?? y) : y);
     }
 
     const measure = () => {
@@ -113,7 +107,7 @@ export default function PinnedTimeline({
       const listHeight = Math.ceil(base + slot);
       const h = Math.ceil(padding(box) + padding(grid) + Math.max(left.getBoundingClientRect().height, listHeight));
       const vh = window.innerHeight;
-      const pin = !reduce && count > 1 && window.matchMedia("(min-width: 48rem)").matches && h + 32 <= vh;
+      const pin = !reduce && count > 1 && desktop.matches && h + 32 <= vh;
 
       pinTop = pin ? Math.floor((vh - h) / 2) : 0;
       travel = pin ? Math.round(vh * 0.45 * (count - 1)) : 0;
@@ -124,6 +118,7 @@ export default function PinnedTimeline({
       root.style.scrollMarginTop = `${pinTop + lead}px`;
       
       setPinned(pin);
+      setCompact(!desktop.matches);
       cancelAnimationFrame(frame);
       update();
     };
@@ -175,62 +170,66 @@ export default function PinnedTimeline({
 
   return (
     <section id="journey" ref={track} aria-labelledby="journey-title" className="mx-auto max-w-[1600px] px-6 sm:px-10 lg:px-[3.25vw] text-zinc-100">
-      <div ref={panel} className="sticky py-4" style={{ overflowAnchor: "none" }}>
-        <div className="grid items-center gap-9 py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 lg:px-[5vw] lg:py-12">
+      <div ref={panel} className="pt-6 pb-2 md:sticky md:py-4" style={{ overflowAnchor: "none" }}>
+        <div className="grid items-center gap-5 md:py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 lg:px-[5vw] lg:py-12">
           <div>
             <h2 id="journey-title" className="text-sm font-semibold tracking-[0.12em] text-[#38adff] uppercase">My Journey</h2>
-            <p className="mt-4 text-[clamp(2rem,4vw,4rem)] leading-[1.04] font-bold tracking-tight">Let&apos;s go back<br />in time.</p>
-            <div aria-hidden="true" className="mt-3 flex w-fit text-[clamp(4rem,25vw,7rem)] md:text-[clamp(5rem,10.5vw,10rem)] font-extrabold leading-none tabular-nums">
-              {String(year).split("").map((digit, place) => (
-                <span key={place} className="relative block h-[1em] w-[1ch] overflow-hidden">
-                  <AnimatePresence initial={false} custom={direction}>
-                    <motion.span key={digit} custom={direction} initial={reduce ? false : "enter"} exit="exit" className="absolute inset-0 bg-linear-to-b from-[#079cff] to-[#95d9ff] bg-clip-text text-transparent"
-                      variants={{
-                        enter: (d: number) => ({ y: `${d * 80}%`, opacity: 0, }),
-                        exit: (d: number) => ({ y: `${-d * 80}%`, opacity: 0,}),
-                      }}
-                      animate={{ y: "0%", opacity: 1, }}
-                      transition={{
-                        duration: reduce ? 0 : 0.65,
-                        ease: [0.45, 0, 0.2, 1],
-                      }}
-                    >
-                      {digit}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-              ))}
-            </div>
+            {!compact && (
+              <div className="hidden md:block">
+                <p className="mt-4 text-[clamp(2rem,4vw,4rem)] leading-[1.04] font-bold tracking-tight">Let&apos;s go back<br />in time.</p>
+                <div aria-hidden="true" className="mt-3 flex w-fit text-[clamp(4rem,25vw,7rem)] md:text-[clamp(5rem,10.5vw,10rem)] font-extrabold leading-none tabular-nums">
+                  {String(year).split("").map((digit, place) => (
+                    <span key={place} className="relative block h-[1em] w-[1ch] overflow-hidden">
+                      <AnimatePresence initial={false} custom={direction}>
+                        <motion.span key={digit} custom={direction} initial={reduce ? false : "enter"} exit="exit" className="absolute inset-0 bg-linear-to-b from-[#079cff] to-[#95d9ff] bg-clip-text text-transparent"
+                          variants={{
+                            enter: (d: number) => ({ y: `${d * 80}%`, opacity: 0, }),
+                            exit: (d: number) => ({ y: `${-d * 80}%`, opacity: 0,}),
+                          }}
+                          animate={{ y: "0%", opacity: 1, }}
+                          transition={{
+                            duration: reduce ? 0 : 0.65,
+                            ease: [0.45, 0, 0.2, 1],
+                          }}
+                        >
+                          {digit}
+                        </motion.span>
+                      </AnimatePresence>
+                    </span>
+                  ))}
+                </div>
 
-            <div aria-hidden="true" className="mt-4 flex max-w-xs items-center gap-5 font-mono text-sm">
-              <span className="text-slate-400">
-                <span className="text-[#38adff]">{number(active + 1)}</span>
-                {" / "}
-                {number(count)}
-              </span>
+                <div aria-hidden="true" className="mt-4 flex max-w-xs items-center gap-5 font-mono text-sm">
+                  <span className="text-slate-400">
+                    <span className="text-[#38adff]">{number(active + 1)}</span>
+                    {" / "}
+                    {number(count)}
+                  </span>
 
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700">
-                <div className="h-full rounded-full bg-[#38adff] motion-safe:transition-[width]"
-                  style={{
-                    width:
-                      ((active + 1) / count) * 100 + "%",
-                  }}
-                />
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700">
+                    <div className="h-full rounded-full bg-[#38adff] motion-safe:transition-[width]"
+                      style={{
+                        width:
+                          ((active + 1) / count) * 100 + "%",
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="relative">
             <ol ref={list} className="relative">
               {itemTimeline.map((item, i) => (
-                <li key={item.id} aria-current={ i === active ? "step" : undefined } className="relative pb-6 pl-10 last:pb-0 lg:pb-8 lg:pl-14">
+                <li key={item.id} aria-current={ i === active ? "step" : undefined } className="relative pb-6 pl-7 md:pl-10 last:pb-0 lg:pb-8 lg:pl-14">
                   {i < count - 1 && (
                     <span aria-hidden="true" className="absolute top-[12px] left-2 h-full w-px bg-slate-600"/>
                   )}
 
-                  <span aria-hidden="true" className="absolute top-[12px] left-2 size-3 -translate-1/2 rounded-full bg-slate-400"/>
+                  <span aria-hidden="true" className="absolute top-[12px] left-2 size-2.5 md:size-3 -translate-1/2 rounded-full bg-slate-400"/>
                   <div data-head>
-                    <h3 className={`text-base lg:text-xl font-semibold leading-6 tracking-tight transition-colors duration-500 ${ i === active ? "text-[#38adff]" : "text-white" }`}>{item.role}</h3>
+                    <h3 className={`text-base lg:text-xl font-semibold leading-6 tracking-tight transition-colors duration-300 md:duration-500 motion-reduce:transition-none ${i === active ? "text-[#38adff]" : "text-white"}`}>{item.role}</h3>
                     <p className="mt-1 text-sm lg:text-base font-medium text-slate-300">{item.company}</p>
                     <p className="mt-1 text-xs lg:text-sm font-normal tracking-wide text-slate-400">{item.start_date} — {item.end_date || "Present"}</p>
                   </div>
@@ -238,7 +237,7 @@ export default function PinnedTimeline({
                   {item.description && (
                     <div style={{ display: "grid", gridTemplateRows: !pinned || i === active ? "1fr" : "0fr", opacity: !pinned || i === active ? 1 : 0, transition: pinned && !reduce ? `grid-template-rows 420ms cubic-bezier(.4,0,.2,1), opacity 260ms ease` : "none", }}>
                       <div style={{ minHeight: 0, overflow: "hidden", }}>
-                        <p data-detail style={{ paddingTop: "0.75rem", overflowWrap: "anywhere",}} className="w-full max-w-[72ch] text-sm lg:text-[15px] leading-relaxed text-slate-400 text-pretty">{item.description}</p>
+                        <p data-detail style={{ overflowWrap: "anywhere" }} className="w-full max-w-[72ch] pt-2 text-sm leading-[1.45] md:pt-3 md:leading-relaxed lg:text-[15px] text-slate-400 text-pretty">{item.description}</p>
                       </div>
                     </div>
                   )}
@@ -247,7 +246,7 @@ export default function PinnedTimeline({
             </ol>
 
             <motion.div aria-hidden="true" style={{ height: reduce ? distance : smoothDistance, }} className="pointer-events-none absolute top-[12px] left-2 w-0.5 -translate-x-1/2 bg-[#38adff]">
-              <span className="absolute top-full left-1/2 size-4 -translate-1/2 rounded-full border-2 border-[#18aaff] bg-white shadow-[0_0_16px_#009dff]"/>
+              <span className="absolute top-full left-1/2 size-3 -translate-1/2 rounded-full bg-[#38adff] md:size-4 md:border-2 md:border-[#18aaff] md:bg-white md:shadow-[0_0_16px_#009dff]"/>
             </motion.div>
           </div>
         </div>

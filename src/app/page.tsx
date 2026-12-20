@@ -92,23 +92,23 @@ export default async function Home() {
           </section>
 
           <section id="about" aria-labelledby="about-title" className="mx-auto max-w-[1600px] scroll-mt-24 px-6 sm:px-10 lg:px-[3.25vw] text-zinc-100">
-            <div className="grid gap-10 border-y border-white/30 py-6 lg:grid-cols-[57%_43%] lg:gap-0 lg:rounded-2xl lg:border lg:border-slate-500/60 lg:bg-[#060b12]/60 lg:px-[2.3vw] lg:py-7">
-              <div className="grid grid-cols-[39%_1fr] content-center items-start gap-x-4 gap-y-3 sm:grid-cols-[32%_1fr] sm:gap-x-6 lg:grid-cols-[39%_1fr] lg:pr-[2.3vw]">
+            <div className="grid gap-7 sm:gap-10 border-y border-white/30 py-5 sm:py-6 lg:grid-cols-[57%_43%] lg:gap-0 lg:rounded-2xl lg:border lg:border-slate-500/60 lg:bg-[#060b12]/60 lg:px-[2.3vw] lg:py-7">
+              <div className="grid grid-cols-[clamp(5.5rem,28vw,6.75rem)_minmax(0,1fr)] content-center items-center gap-x-4 gap-y-3 sm:gap-x-6 lg:grid-cols-[39%_1fr] lg:items-start lg:pr-[2.3vw]">
                 <h2 id="about-title" className="col-span-2 flex items-center gap-4 text-sm font-medium tracking-wider uppercase lg:col-span-1 lg:col-start-2 lg:row-start-1">
                   About me
                   <span className="h-px flex-1 bg-white/45" aria-hidden/>
                 </h2>
 
-                <div className="relative aspect-square overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_35%,#49647d,#172638)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-center">
-                  <Image src="/foto2.png" alt="Ibnu Zaidan Akbar" fill sizes="(min-width: 1600px) 285px, (min-width: 1024px) 18vw, (min-width: 640px) 32vw, 39vw" className="origin-top scale-[1.4] object-cover object-top"/>
+                <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_35%,#49647d,#172638)] lg:aspect-square lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-center">
+                  <Image src="/foto2.webp" alt="Ibnu Zaidan Akbar" fill sizes="(min-width: 1600px) 285px, (min-width: 1024px) 18vw, 108px" className="origin-top object-cover object-top lg:scale-[1.4]"/>
                 </div>
 
-                <div className="min-w-0">
-                  <p className="text-[clamp(1.25rem,6vw,2.5rem)] lg:text-[clamp(1.75rem,2.75vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.04em]">
+                <div className="contents lg:block lg:min-w-0">
+                  <p className="min-w-0 self-center text-[clamp(1.25rem,6.2vw,2rem)] lg:text-[clamp(1.75rem,2.75vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.04em]">
                     Hi, I&apos;m Ibnu<br />Zaidan{" "}
                     <span className="text-[#38adff]">Akbar.</span>
                   </p>
-                  <p className="mt-3 max-w-[44ch] text-sm sm:text-base lg:text-[clamp(0.875rem,1.2vw,1.125rem)] leading-relaxed text-slate-300">
+                  <p className="col-span-2 text-sm sm:text-base lg:mt-3 lg:max-w-[44ch] lg:text-[clamp(0.875rem,1.2vw,1.125rem)] leading-relaxed text-slate-300">
                     I started by building web applications. Now, I&apos;m exploring how to make them smarter. As an Informatics Engineering student at Universitas Padjadjaran, I combine{" "}
                     <span className="font-medium text-white">full-stack development, AI, and IoT</span>{" "}
                     to build practical solutions for people and communities.
@@ -116,13 +116,13 @@ export default async function Home() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-5 lg:border-l lg:border-white/40 lg:pl-[2.3vw]">
+              <div className="flex flex-col gap-4 lg:gap-5 lg:border-l lg:border-white/40 lg:pl-[2.3vw]">
                 <h2 className="flex items-center gap-4 text-sm font-medium tracking-wider uppercase">
                   Technical expertise
                   <span className="h-px flex-1 bg-white/45" aria-hidden/>
                 </h2>
 
-                <dl className="flex flex-1 flex-col justify-evenly gap-5">
+                <dl className="flex flex-1 flex-col justify-evenly gap-4 lg:gap-5">
                   {expertise.map(({ category, items }) => (
                     <div key={category} className="grid items-center gap-2 min-[375px]:grid-cols-[30%_1fr]">
                       <dt className="text-sm sm:text-base lg:text-[clamp(0.875rem,1.2vw,1.125rem)] font-medium">{category}</dt>

@@ -17,6 +17,7 @@ export interface GlowCursorProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   blendMode?: CSSProperties['mixBlendMode'];
   maxDevicePixelRatio?: number;
   enabled?: boolean;
+  idleGlow?: boolean;
   children?: ReactNode;
 }
 
@@ -378,6 +379,7 @@ const GlowCursor = ({
   blendMode,
   maxDevicePixelRatio = 2,
   enabled = true,
+  idleGlow = true,
   children,
   className = '',
   style,
@@ -386,33 +388,34 @@ const GlowCursor = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settingsRef = useRef<Settings>(null as unknown as Settings);
-  settingsRef.current = {
-    color: String(color),
-    secondaryColor: secondaryColor ? String(secondaryColor) : '',
-    intensity: Math.max(0, intensity),
-    trailWidth: clamp(trailWidth, 0.5, 40),
-    linger: clamp(linger, 0.1, 10),
-    glow: Math.max(0, glow),
-    hotspot: Math.max(0, hotspot),
-    followSpeed: clamp(followSpeed, 0, 1),
-    grain: Math.max(0, grain),
-    clickBurst,
-    quality: (QUALITY as Record<string, unknown>)[quality] ? quality : 'high',
-    theme,
-    maxDevicePixelRatio,
-    enabled
-  };
+  const haloRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    settingsRef.current = {
+      color: String(color),
+      secondaryColor: secondaryColor ? String(secondaryColor) : '',
+      intensity: Math.max(0, intensity),
+      trailWidth: clamp(trailWidth, 0.5, 40),
+      linger: clamp(linger, 0.1, 10),
+      glow: Math.max(0, glow),
+      hotspot: Math.max(0, hotspot),
+      followSpeed: clamp(followSpeed, 0, 1),
+      grain: Math.max(0, grain),
+      clickBurst,
+      quality: (QUALITY as Record<string, unknown>)[quality]
+        ? quality
+        : 'high',
+      theme,
+      maxDevicePixelRatio,
+      enabled
+    };
+  });
 
   useEffect(() => {
+    if (!enabled || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const halo = haloRef.current;
     const container = containerRef.current;
     const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false
-    });
+    const gl = canvas?.getContext('webgl2', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false});
     if (!container || !canvas || !gl || !gl.getExtension('EXT_color_buffer_float')) return undefined;
 
     const vertexShader = compile(gl, gl.VERTEX_SHADER, VERTEX);
@@ -657,7 +660,7 @@ const GlowCursor = ({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    const use = (pass: Pass, texel: number[]) => {
+    const bindPass = (pass: Pass, texel: number[]) => {
       gl.useProgram(pass.program);
       if (pass.uniforms.uTexel) gl.uniform2f(pass.uniforms.uTexel, texel[0], texel[1]);
       return pass.uniforms;
@@ -681,7 +684,7 @@ const GlowCursor = ({
       strength: number,
       wide = radius
     ) => {
-      const u = use(pass.splat, pair.read.texel);
+      const u = bindPass(pass.splat, pair.read.texel);
       gl.uniform1i(u.uTarget, bind(0, pair.read));
       gl.uniform1f(u.uAspect, state.width / state.height);
       gl.uniform2f(u.uA, ax / state.width, 1 - ay / state.height);
@@ -772,17 +775,17 @@ const GlowCursor = ({
     const step = (s: Settings, dt: number) => {
       const { velocity, dye, pressure, divergence } = state.targets as Targets;
       if (!reduce) {
-        let u = use(pass.divergence, velocity.read.texel);
+        let u = bindPass(pass.divergence, velocity.read.texel);
         gl.uniform1i(u.uVelocity, bind(0, velocity.read));
         draw(divergence);
 
-        u = use(pass.scale, pressure.read.texel);
+        u = bindPass(pass.scale, pressure.read.texel);
         gl.uniform1i(u.uSource, bind(0, pressure.read));
         gl.uniform1f(u.uValue, 0.8);
         draw(pressure.write);
         pressure.swap();
 
-        u = use(pass.pressure, pressure.read.texel);
+        u = bindPass(pass.pressure, pressure.read.texel);
         gl.uniform1i(u.uDivergence, bind(1, divergence));
         for (let i = 0; i < PRESSURE_STEPS; i++) {
           gl.uniform1i(u.uPressure, bind(0, pressure.read));
@@ -790,13 +793,13 @@ const GlowCursor = ({
           pressure.swap();
         }
 
-        u = use(pass.gradient, velocity.read.texel);
+        u = bindPass(pass.gradient, velocity.read.texel);
         gl.uniform1i(u.uPressure, bind(0, pressure.read));
         gl.uniform1i(u.uVelocity, bind(1, velocity.read));
         draw(velocity.write);
         velocity.swap();
 
-        u = use(pass.advect, velocity.read.texel);
+        u = bindPass(pass.advect, velocity.read.texel);
         gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
         gl.uniform1i(u.uVelocity, bind(0, velocity.read));
         gl.uniform1i(u.uSource, bind(0, velocity.read));
@@ -815,7 +818,7 @@ const GlowCursor = ({
       ];
       const { forward, back } = state.targets as Targets;
       if (reduce) {
-        const u = use(pass.advect, dye.read.texel);
+        const u = bindPass(pass.advect, dye.read.texel);
         gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
         gl.uniform1i(u.uVelocity, bind(0, velocity.read));
         gl.uniform1i(u.uSource, bind(1, dye.read));
@@ -825,7 +828,7 @@ const GlowCursor = ({
         dye.swap();
         return;
       }
-      let u = use(pass.advect, dye.read.texel);
+      let u = bindPass(pass.advect, dye.read.texel);
       gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
       gl.uniform1i(u.uVelocity, bind(0, velocity.read));
       gl.uniform1i(u.uSource, bind(1, dye.read));
@@ -835,7 +838,7 @@ const GlowCursor = ({
       gl.uniform1i(u.uSource, bind(1, forward));
       gl.uniform1f(u.uDt, -dt);
       draw(back);
-      u = use(pass.maccormack, dye.read.texel);
+      u = bindPass(pass.maccormack, dye.read.texel);
       gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
       gl.uniform2f(u.uSourceTexel, dye.read.texel[0], dye.read.texel[1]);
       gl.uniform1i(u.uVelocity, bind(0, velocity.read));
@@ -858,12 +861,12 @@ const GlowCursor = ({
     const render = (s: Settings) => {
       const { dye, bloom } = state.targets as Targets;
       if (s.glow > 0) {
-        let u = use(pass.prefilter, bloom[0].texel);
+        let u = bindPass(pass.prefilter, bloom[0].texel);
         gl.uniform1i(u.uDye, bind(0, dye.read));
         gl.uniform2f(u.uDyeTexel, dye.read.texel[0], dye.read.texel[1]);
         setShade(u, s);
         draw(bloom[0]);
-        u = use(pass.down, bloom[0].texel);
+        u = bindPass(pass.down, bloom[0].texel);
         for (let i = 1; i < bloom.length; i++) {
           gl.uniform1i(u.uSource, bind(0, bloom[i - 1]));
           gl.uniform2f(u.uSourceTexel, bloom[i - 1].texel[0], bloom[i - 1].texel[1]);
@@ -871,7 +874,7 @@ const GlowCursor = ({
         }
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE);
-        u = use(pass.up, bloom[0].texel);
+        u = bindPass(pass.up, bloom[0].texel);
         for (let i = bloom.length - 1; i > 0; i--) {
           gl.uniform1i(u.uSource, bind(0, bloom[i]));
           gl.uniform2f(u.uSourceTexel, bloom[i].texel[0], bloom[i].texel[1]);
@@ -879,7 +882,7 @@ const GlowCursor = ({
         }
         gl.disable(gl.BLEND);
       }
-      const u = use(pass.display, [1 / canvas.width, 1 / canvas.height]);
+      const u = bindPass(pass.display, [1 / canvas.width, 1 / canvas.height]);
       gl.uniform1i(u.uDye, bind(0, dye.read));
       gl.uniform1i(u.uBloom, bind(1, bloom[0]));
       setShade(u, s);
@@ -897,10 +900,49 @@ const GlowCursor = ({
       gl.clear(gl.COLOR_BUFFER_BIT);
     };
 
+    let clientX = 0;
+    let clientY = 0;
+    let hasPointer = false;
+    let dirty = false;
+
+    const resetPointer = () => {
+      state.ready = false;
+      state.pointer.inside = false;
+      state.emitter.vx = state.emitter.vy = 0;
+      if (halo) halo.hidden = true;
+    };
+
+    const syncPointer = () => {
+      dirty = false;
+      if (!hasPointer) return;
+      const rect = container.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      if ( x < 0 || y < 0 || x > rect.width || y > rect.height ) {
+        resetPointer();
+        return;
+      }
+
+      const jump = Math.hypot(x - state.pointer.x, y - state.pointer.y);
+      if (!state.ready || jump > Math.max(180, window.innerHeight * 0.4)
+      ) {
+        Object.assign(state.emitter, {x, y, px: x, py: y, vx: 0, vy: 0});
+        state.ready = true;
+      }
+
+      Object.assign(state.pointer, { x, y, inside: true });
+      if (halo) {
+        halo.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        halo.hidden = false;
+      }
+    };
+
     const frame = (now: number) => {
       raf = 0;
       if (!alive || !visible || document.hidden) return;
       const s = settingsRef.current;
+      if (dirty) syncPointer();
       const dt = last ? Math.min(1 / 30, (now - last) / 1000) : 1 / 60;
       last = now;
       state.time += dt;
@@ -934,37 +976,23 @@ const GlowCursor = ({
       if (!raf && alive && visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
 
-    const onPointerMove = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
-      if (!inside) {
-        if (state.pointer.inside) {
-          state.pointer.inside = false;
-          state.ready = false;
-          wake();
-        }
-        return;
-      }
-      if (!state.ready) {
-        state.emitter.x = x;
-        state.emitter.y = y;
-        state.emitter.px = x;
-        state.emitter.py = y;
-        state.emitter.vx = 0;
-        state.emitter.vy = 0;
-        state.ready = true;
-      }
-      state.pointer.x = x;
-      state.pointer.y = y;
-      state.pointer.inside = true;
+    const onScroll = () => {
+      if (!hasPointer) return;
+      dirty = true;
       wake();
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      hasPointer = true;
+      clientX = event.clientX;
+      clientY = event.clientY;
+      onScroll();
     };
 
     const onPointerDown = (event: PointerEvent) => {
       const s = settingsRef.current;
-      if (!s.clickBurst || !s.enabled) return;
+      if (event.pointerType === 'touch' || !s.clickBurst || !s.enabled) return;
       const rect = container.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
@@ -974,29 +1002,37 @@ const GlowCursor = ({
     };
 
     const onPointerLeave = () => {
-      state.pointer.inside = false;
-      state.ready = false;
+      hasPointer = false;
+      resetPointer();
       wake();
     };
 
     const onVisibility = () => {
+      if (document.hidden) onPointerLeave();
       last = 0;
       wake();
     };
 
     const resizeObserver = new ResizeObserver(() => {
       resize();
+      dirty = true;
       wake();
     });
+
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver(entries => {
       visible = entries.some(entry => entry.isIntersecting);
+      if (!visible) resetPointer();
       if (visible) {
+        dirty = true;
         last = 0;
         wake();
       }
     });
+
     intersection.observe(container);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('blur', onPointerLeave);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
@@ -1009,6 +1045,10 @@ const GlowCursor = ({
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       intersection.disconnect();
+      resetPointer();
+      blank();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('blur', onPointerLeave);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
@@ -1019,23 +1059,16 @@ const GlowCursor = ({
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
     };
-  }, []);
+  }, [enabled]);
 
   const mode = blendMode ?? (theme === 'light' ? 'normal' : 'screen');
 
   return (
-    <div
-      ref={containerRef}
-      className={['relative h-full w-full overflow-clip', className].filter(Boolean).join(' ')}
-      style={style}
-      {...rest}
-    >
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none absolute inset-0 block h-full w-full select-none"
-        style={{ mixBlendMode: mode }}
-        aria-hidden="true"
-      />
+    <div ref={containerRef} className={['relative h-full w-full overflow-clip', className].filter(Boolean).join(' ')} style={style} {...rest}>
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 block h-full w-full select-none" style={{ mixBlendMode: mode }} aria-hidden="true"/>
+      <span ref={haloRef} hidden aria-hidden="true" className="pointer-events-none absolute left-0 top-0 size-16 select-none" style={{ opacity: idleGlow ? 0.23 : 0, mixBlendMode: mode }}>
+        {idleGlow && ( <span className="block size-full motion-safe:animate-pulse" style={{ background: `radial-gradient(circle, ${color} 0%, transparent 68%)` }}/>)}
+      </span>
       {children && <div className="relative z-[1] h-full w-full">{children}</div>}
     </div>
   );

@@ -8,7 +8,7 @@ import { BallCollider, CuboidCollider, Physics, RigidBody, useRopeJoint, useSphe
 import { MeshLineGeometry, MeshLineMaterial } from 'meshline'
 extend({ MeshLineGeometry, MeshLineMaterial })
 useGLTF.preload('https://assets.vercel.com/image/upload/contentful/image/e5382hct74si/5huRVDzcoDwnbgrKUo1Lzs/53b6dd7d6b4ffcdbd338fa60265949e1/tag.glb')
-useTexture.preload('/card-badge.svg')
+useTexture.preload('/badge-1024.webp')
 useTexture.preload('/rope.svg')
 export default function App() {
   const cameraZ =
@@ -38,7 +38,7 @@ function Band({ maxSpeed = 50, minSpeed = 10 }) {
   const vec = new THREE.Vector3(), ang = new THREE.Vector3(), rot = new THREE.Vector3()
   const segmentProps = { type: 'dynamic', canSleep: true, colliders: false, angularDamping: 2, linearDamping: 2 }
   const { nodes } = useGLTF('https://assets.vercel.com/image/upload/contentful/image/e5382hct74si/5huRVDzcoDwnbgrKUo1Lzs/53b6dd7d6b4ffcdbd338fa60265949e1/tag.glb')
-  const customCardTexture = useTexture('/card-badge.svg')
+  const customCardTexture = useTexture('/badge-1024.webp')
   const customRopeTexture = useTexture('/rope.svg')
   customCardTexture.flipY = false
   const { width, height } = useThree((state) => state.size)
@@ -72,7 +72,8 @@ function Band({ maxSpeed = 50, minSpeed = 10 }) {
       ;[j1, j2].forEach((ref) => {
         if (!ref.current.lerped) ref.current.lerped = new THREE.Vector3().copy(ref.current.translation())
         const clampedDistance = Math.max(0.1, Math.min(1, ref.current.lerped.distanceTo(ref.current.translation())))
-        ref.current.lerped.lerp(ref.current.translation(), delta * (minSpeed + clampedDistance * (maxSpeed - minSpeed)))
+        const speed = minSpeed + clampedDistance * (maxSpeed - minSpeed)
+        ref.current.lerped.lerp(ref.current.translation(), 1 - Math.exp(-speed * delta))
       })
       curve.points[0].copy(j3.current.translation())
       curve.points[1].copy(j2.current.lerped)
