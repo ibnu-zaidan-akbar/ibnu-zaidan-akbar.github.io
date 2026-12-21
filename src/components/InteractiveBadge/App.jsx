@@ -11,13 +11,10 @@ useGLTF.preload('https://assets.vercel.com/image/upload/contentful/image/e5382hc
 useTexture.preload('/badge-1024.webp')
 useTexture.preload('/rope.svg')
 export default function App() {
-  const cameraZ =
-    typeof window !== 'undefined'
-      ? window.innerWidth < 1024 ? 13
-      : 11 : 11
+  const cameraZ = typeof window !== 'undefined' ? window.innerWidth < 1024 ? 13 : 11 : 11
 
   return (
-    <Canvas camera={{ position: [0, 0, cameraZ], fov: 25 }} style={{ touchAction: 'none' }}>
+    <Canvas camera={{ position: [0, 0, cameraZ], fov: 25 }} dpr={[1, 1.5]} style={{ touchAction: 'none' }}>
       <ambientLight intensity={Math.PI} />
       <Suspense fallback={null}>
         <Physics interpolate gravity={[0, -40, 0]} timeStep={1 / 60}>

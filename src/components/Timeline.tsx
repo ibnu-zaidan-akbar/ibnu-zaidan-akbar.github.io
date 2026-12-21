@@ -115,7 +115,9 @@ export default function PinnedTimeline({
       rows.style.height = pin ? `${listHeight}px` : "";
       box.style.top = pin ? `${pinTop}px` : "auto";
       root.style.height = pin ? `${h + travel}px` : "";
-      root.style.scrollMarginTop = `${pinTop + lead}px`;
+      const firstDotOffset = rows.getBoundingClientRect().top - root.getBoundingClientRect().top + 12;
+      const mobileMargin = Math.max(0, vh * 0.38 - firstDotOffset);
+      root.style.scrollMarginTop = `${ desktop.matches ? pinTop + lead : mobileMargin}px`;
       
       setPinned(pin);
       setCompact(!desktop.matches);
