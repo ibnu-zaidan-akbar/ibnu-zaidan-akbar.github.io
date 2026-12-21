@@ -12,7 +12,8 @@ useGLTF.preload('/tag.glb')
 useTexture.preload('/badge-1024.webp')
 useTexture.preload('/rope.svg')
 export default function App() {
-  const cameraZ = typeof window !== 'undefined' ? window.innerWidth < 1024 ? 13 : 11 : 11
+  const mobile = window.innerWidth < 1024
+  const cameraZ = mobile ? 13 : 11
   const canvas = useRef(null)
   const inView = useInView(canvas)
   const [visible, setVisible] = useState(true)
@@ -26,13 +27,13 @@ export default function App() {
   const active = inView && visible
 
   return (
-    <Canvas ref={canvas} frameloop={active ? 'always' : 'never'} camera={{ position: [0, 0, cameraZ], fov: 25 }} dpr={[1, 1.5]} style={{ touchAction: 'none' }}>
+    <Canvas ref={canvas} frameloop={active ? 'always' : 'never'} camera={{ position: [0, 0, cameraZ], fov: 25 }} dpr={[1, mobile ? 1.25 : 1.5]} style={{ touchAction: 'none' }}>
       <ambientLight intensity={Math.PI} />
       <Suspense fallback={null}>
         <Physics paused={!active} interpolate gravity={[0, -40, 0]} timeStep={1 / 60}>
           <Band />
         </Physics>
-        <Environment>
+        <Environment resolution={mobile ? 128 : 256}>
           <color attach="background" args={['black']} />
           <Lightformer intensity={2} color="white" position={[0, -1, 5]} rotation={[0, 0, Math.PI / 3]} scale={[100, 0.1, 1]} />
           <Lightformer intensity={3} color="white" position={[-1, -1, 1]} rotation={[0, 0, Math.PI / 3]} scale={[100, 0.1, 1]} />
@@ -98,7 +99,7 @@ function Band({ maxSpeed = 50, minSpeed = 10 }) {
       curve.points[1].copy(j2.current.lerped)
       curve.points[2].copy(j1.current.lerped)
       curve.points[3].copy(fixed.current.translation())
-      band.current.geometry.setPoints(curve.getPoints(32))
+      band.current.geometry.setPoints(curve.getPoints(width < 480 ? 16 : 32))
       ang.copy(card.current.angvel())
       rot.copy(card.current.rotation())
       card.current.setAngvel({ x: ang.x, y: ang.y - rot.y * 0.25, z: ang.z })

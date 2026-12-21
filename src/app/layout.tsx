@@ -10,6 +10,7 @@ const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
@@ -21,6 +22,7 @@ const blackOps = Black_Ops_One({
   weight: '400',
   subsets: ['latin'],
   variable: '--font-blackops',
+  preload: false,
 });
 
 const firaSans = Fira_Sans({
@@ -28,6 +30,7 @@ const firaSans = Fira_Sans({
   subsets: ['latin'],
   style: ['normal', 'italic'],
   variable: '--font-firasans',
+  preload: false,
 });
 
 export const metadata: Metadata = {

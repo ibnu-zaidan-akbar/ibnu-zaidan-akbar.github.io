@@ -9,7 +9,7 @@ interface CursorWrapperProps {
 export default function CursorWrapper({ children }: CursorWrapperProps) {
   return (
     <div className="relative w-full min-h-screen overflow-clip">
-      <GlowCursor color="#5f8bff" intensity={1.3} trailWidth={3} linger={1.4} glow={1.2} clickBurst={true} theme="dark" quality="medium" maxDevicePixelRatio={1.25}>
+      <GlowCursor enabled={false} color="#5f8bff" intensity={1.3} trailWidth={3} linger={1.4} glow={1.2} clickBurst={true} theme="dark" quality="medium" maxDevicePixelRatio={1.25}>
         {children}
       </GlowCursor>
     </div>

@@ -74,7 +74,7 @@ export default async function Home() {
 
               <div className="relative order-1 lg:order-2 min-h-[clamp(18rem,48svh,28rem)] lg:min-h-[48rem]">
                 <div className="absolute inset-x-0 top-0 bottom-0 mx-auto max-w-[26rem] overflow-hidden lg:-inset-x-[10%] lg:bottom-20 lg:max-w-none">
-                  <InteractiveBadge />
+                  {/* <InteractiveBadge /> */}
                 </div>
               </div>
             </div>
