@@ -1,23 +1,35 @@
 'use client'
 
 import * as THREE from 'three'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useInView } from 'framer-motion'
 import { Canvas, extend, useThree, useFrame } from '@react-three/fiber'
 import { useGLTF, useTexture, Environment, Lightformer } from '@react-three/drei'
 import { BallCollider, CuboidCollider, Physics, RigidBody, useRopeJoint, useSphericalJoint } from '@react-three/rapier'
 import { MeshLineGeometry, MeshLineMaterial } from 'meshline'
 extend({ MeshLineGeometry, MeshLineMaterial })
-useGLTF.preload('https://assets.vercel.com/image/upload/contentful/image/e5382hct74si/5huRVDzcoDwnbgrKUo1Lzs/53b6dd7d6b4ffcdbd338fa60265949e1/tag.glb')
+useGLTF.preload('/tag.glb')
 useTexture.preload('/badge-1024.webp')
 useTexture.preload('/rope.svg')
 export default function App() {
   const cameraZ = typeof window !== 'undefined' ? window.innerWidth < 1024 ? 13 : 11 : 11
+  const canvas = useRef(null)
+  const inView = useInView(canvas)
+  const [visible, setVisible] = useState(true)
+
+  useEffect(() => {
+    const sync = () => setVisible(!document.hidden)
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [])
+  const active = inView && visible
 
   return (
-    <Canvas camera={{ position: [0, 0, cameraZ], fov: 25 }} dpr={[1, 1.5]} style={{ touchAction: 'none' }}>
+    <Canvas ref={canvas} frameloop={active ? 'always' : 'never'} camera={{ position: [0, 0, cameraZ], fov: 25 }} dpr={[1, 1.5]} style={{ touchAction: 'none' }}>
       <ambientLight intensity={Math.PI} />
       <Suspense fallback={null}>
-        <Physics interpolate gravity={[0, -40, 0]} timeStep={1 / 60}>
+        <Physics paused={!active} interpolate gravity={[0, -40, 0]} timeStep={1 / 60}>
           <Band />
         </Physics>
         <Environment>
@@ -34,17 +46,27 @@ function Band({ maxSpeed = 50, minSpeed = 10 }) {
   const band = useRef(), fixed = useRef(), j1 = useRef(), j2 = useRef(), j3 = useRef(), card = useRef()
   const vec = new THREE.Vector3(), ang = new THREE.Vector3(), rot = new THREE.Vector3()
   const segmentProps = { type: 'dynamic', canSleep: true, colliders: false, angularDamping: 2, linearDamping: 2 }
-  const { nodes } = useGLTF('https://assets.vercel.com/image/upload/contentful/image/e5382hct74si/5huRVDzcoDwnbgrKUo1Lzs/53b6dd7d6b4ffcdbd338fa60265949e1/tag.glb')
-  const customCardTexture = useTexture('/badge-1024.webp')
-  const customRopeTexture = useTexture('/rope.svg')
-  customCardTexture.flipY = false
+  const { nodes } = useGLTF('/tag.glb')
+  const sourceCard = useTexture('/badge-1024.webp')
+  const sourceRope = useTexture('/rope.svg')
+  const [customCardTexture, customRopeTexture] = useMemo(() => {
+    const cardMap = sourceCard.clone()
+    const ropeMap = sourceRope.clone()
+    cardMap.flipY = false
+    ropeMap.wrapS = ropeMap.wrapT = THREE.RepeatWrapping
+    return [cardMap, ropeMap]
+  }, [sourceCard, sourceRope])
+
+  useEffect(() => () => {
+    customCardTexture.dispose()
+    customRopeTexture.dispose()
+  }, [customCardTexture, customRopeTexture])
   const { width, height } = useThree((state) => state.size)
-  const vpWidth = useThree((state) => state.viewport.width)
   const vpHeight   = useThree((state) => state.viewport.height)
   const screenWidth = useThree((state) => state.size.width)
   // const xOffset = screenWidth >= 1024 ? 0 : 0
   const yAnchor = screenWidth >= 1024 ? 3.68 : 3.68 + vpHeight * 0.05
-  const [curve] = useState(() => new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]))
+  const [curve] = useState(() => new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], false, 'chordal'))
   const [dragged, drag] = useState(false)
   const [hovered, hover] = useState(false)
   useRopeJoint(fixed, j1, [[0, 0, 0], [0, 0, 0], 0.5])
@@ -82,8 +104,6 @@ function Band({ maxSpeed = 50, minSpeed = 10 }) {
       card.current.setAngvel({ x: ang.x, y: ang.y - rot.y * 0.25, z: ang.z })
     }
   })
-  curve.curveType = 'chordal'
-  customRopeTexture.wrapS = customRopeTexture.wrapT = THREE.RepeatWrapping
   return (
     <>
       <group position={[0, yAnchor, 0]}>

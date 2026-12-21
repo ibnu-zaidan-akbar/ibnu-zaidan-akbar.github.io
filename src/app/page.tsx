@@ -7,6 +7,7 @@ import Highlights from '../components/Highlights';
 import Timeline from '../components/Timeline'
 import { ArrowRight, ArrowDown, ArrowUpRight, } from "lucide-react";
 
+export const metadata = { alternates: { canonical: "/", }, };
 export const revalidate = 60;
 
 export default async function Home() {
@@ -32,21 +33,9 @@ export default async function Home() {
   ];
 
   const contacts = [
-    {
-      name: "LinkedIn",
-      icon: "/icons/linkedin.svg",
-      href: "https://www.linkedin.com/in/ibnuzaidan",
-    },
-    {
-      name: "WhatsApp",
-      icon: "/icons/wa.svg",
-      href: "https://wa.me/6282325299550",
-    },
-    {
-      name: "Instagram",
-      icon: "/icons/ig.svg",
-      href: "https://www.instagram.com/ibnu_zaidanj",
-    },
+    { name: "LinkedIn", icon: "/icons/linkedin.svg", href: "https://www.linkedin.com/in/ibnuzaidan",},
+    { name: "WhatsApp", icon: "/icons/wa.svg", href: "https://wa.me/6282325299550",},
+    { name: "Instagram", icon: "/icons/ig.svg", href: "https://www.instagram.com/ibnu_zaidanj",},
   ];
 
   return (
@@ -96,7 +85,7 @@ export default async function Home() {
               <div className="grid grid-cols-[clamp(5.5rem,28vw,6.75rem)_minmax(0,1fr)] content-center items-center gap-x-4 gap-y-3 sm:gap-x-6 lg:grid-cols-[39%_1fr] lg:items-start lg:pr-[2.3vw]">
                 <h2 id="about-title" className="col-span-2 flex items-center gap-4 text-sm font-medium tracking-wider uppercase lg:col-span-1 lg:col-start-2 lg:row-start-1">
                   About me
-                  <span className="h-px flex-1 bg-white/45" aria-hidden/>
+                  <span className="hidden lg:block h-px flex-1 bg-white/45" aria-hidden/>
                 </h2>
 
                 <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_35%,#49647d,#172638)] lg:aspect-square lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-center">
@@ -119,7 +108,7 @@ export default async function Home() {
               <div className="flex flex-col gap-4 lg:gap-5 lg:border-l lg:border-white/40 lg:pl-[2.3vw]">
                 <h2 className="flex items-center gap-4 text-sm font-medium tracking-wider uppercase">
                   Technical expertise
-                  <span className="h-px flex-1 bg-white/45" aria-hidden/>
+                  <span className="hidden lg:block h-px flex-1 bg-white/45" aria-hidden/>
                 </h2>
 
                 <dl className="flex flex-1 flex-col justify-evenly gap-4 lg:gap-5">

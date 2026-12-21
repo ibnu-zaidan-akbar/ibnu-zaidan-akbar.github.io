@@ -1,4 +1,6 @@
 'use client'
+import { Component } from 'react'
+import Image from 'next/image'
 
 import dynamic from 'next/dynamic'
 
@@ -11,6 +13,24 @@ const App = dynamic(() => import('./App'), {
   ),
 })
 
+class BadgeBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <Image src="/foto2.webp" alt="" fill className="object-contain object-bottom"/>
+    )
+  }
+}
+
 export default function Badge3D() {
-  return <App />
+  return (
+    <BadgeBoundary>
+      <App />
+    </BadgeBoundary>
+  )
 }

@@ -20,6 +20,7 @@ export default function PinnedTimeline({
   const count = itemTimeline.length;
   const [pinned, setPinned] = useState(false);
   const [compact, setCompact] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useLayoutEffect(() => {
     const root = track.current;
@@ -107,7 +108,7 @@ export default function PinnedTimeline({
       const listHeight = Math.ceil(base + slot);
       const h = Math.ceil(padding(box) + padding(grid) + Math.max(left.getBoundingClientRect().height, listHeight));
       const vh = window.innerHeight;
-      const pin = !reduce && count > 1 && desktop.matches && h + 32 <= vh;
+      const pin = !showAll && !reduce && count > 1 && desktop.matches && h + 32 <= vh;
 
       pinTop = pin ? Math.floor((vh - h) / 2) : 0;
       travel = pin ? Math.round(vh * 0.45 * (count - 1)) : 0;
@@ -163,7 +164,7 @@ export default function PinnedTimeline({
       root.style.height = "";
       root.style.scrollMarginTop = "";
     };
-  }, [count, distance, reduce, itemTimeline]);
+  }, [count, distance, reduce, itemTimeline, showAll]);
 
   if (!count) return null;
   const active = Math.min(index, count - 1);
@@ -176,6 +177,7 @@ export default function PinnedTimeline({
         <div className="grid items-center gap-5 md:py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 lg:px-[5vw] lg:py-12">
           <div>
             <h2 id="journey-title" className="text-sm font-semibold tracking-[0.12em] text-[#38adff] uppercase">My Journey</h2>
+            <button type="button" aria-pressed={showAll} onClick={() => setShowAll((prev) => !prev)} className="hidden md:block sr-only focus:not-sr-only focus:mt-3 focus:text-sm focus:text-[#38adff]">Show all descriptions</button>
             {!compact && (
               <div className="hidden md:block">
                 <p className="mt-4 text-[clamp(2rem,4vw,4rem)] leading-[1.04] font-bold tracking-tight">Let&apos;s go back<br />in time.</p>
